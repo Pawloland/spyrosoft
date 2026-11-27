@@ -1,0 +1,92 @@
+name: spyrosoft-codibly
+services:
+  postgres:
+    container_name: postgres_${COMPOSE_PROJECT_NAME}
+    env_file:
+      - ./.env
+    build:
+      context: .
+      dockerfile: DB/docker/Dockerfile
+      args:
+        POSTGRES_DB: ${POSTGRES_DB} # Pass POSTGRES_DB as build argument
+    image: ${COMPOSE_PROJECT_NAME}/postgres
+    ports:
+      - "${PGPORT}:${PGPORT}"
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      PGPORT: ${PGPORT}
+    volumes:
+      - "./DB/sql_init:/docker-entrypoint-initdb.d:ro" # read only
+
+  pgadmin:
+    container_name: pgadmin_${COMPOSE_PROJECT_NAME}
+    env_file:
+      - ./.env
+    image: dpage/pgadmin4:9.19.0
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+    ports:
+      - "5050:80"
+
+  node_base:
+    container_name: node_base_${COMPOSE_PROJECT_NAME}
+    image: node:26.13.1-alpine3.24
+    env_file:
+      - ./.env
+    volumes:
+      - ./FE:/FE
+    working_dir: /FE
+    command: sh -c "echo [INFO] This docker service does nothing. It should be extended and not run directly. If you see this message more than one time for the same service, then something is set up incorrectly. This message should be seen only when bare docker compose up is run."
+
+  node_frontend_base:
+    container_name: node_frontend_base_${COMPOSE_PROJECT_NAME}
+    extends:
+      service: node_base
+    volumes:
+      - ./FE:/FE
+    working_dir: /FE
+
+  node_backend_base:
+    container_name: node_backend_base_${COMPOSE_PROJECT_NAME}
+    extends:
+      service: node_base
+    volumes:
+      - ./BE:/BE
+    working_dir: /BE
+    
+  node_frontend_install:
+    container_name: node_frontend_install_${COMPOSE_PROJECT_NAME}
+    extends:
+      service: node_frontend_base
+    command: npm install
+    profiles: [ "install" ]
+
+  node_backend_install:
+    container_name: node_backend_install_${COMPOSE_PROJECT_NAME}
+    extends:
+      service: node_backend_base
+    command: npm install
+    profiles: [ "install" ]
+
+
+
+  node_frontend_dev:
+    container_name: node_frontend_dev_${COMPOSE_PROJECT_NAME}
+    extends:
+      service: node_frontend_base
+    ports:
+      - "5173:5173"
+    command: npm run dev
+    profiles: [ "run-dev" ]
+
+  node_backend_dev:
+    container_name: node_backend_dev_${COMPOSE_PROJECT_NAME}
+    extends:
+      service: node_backend_base
+    ports:
+      - "3000:3000"
+    command: npm run start:dev
+    profiles: [ "run-dev" ]
