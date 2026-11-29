@@ -10,7 +10,7 @@ interface AuthBody {
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(private readonly authService: AuthService) { }
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
@@ -29,7 +29,7 @@ export class AuthController {
     res.cookie('session_token', session.sessionToken, {
       httpOnly: true,
       secure: true,
-      sameSite: 'strict',
+      sameSite: 'lax',
       expires: session.expirationDate,
       path: '/',
     });
@@ -53,7 +53,7 @@ export class AuthController {
     res.clearCookie('session_token', {
       httpOnly: true,
       secure: true,
-      sameSite: 'strict',
+      sameSite: 'lax',
       path: '/',
     });
     return { success: true };
@@ -71,7 +71,7 @@ export class AuthController {
     res.clearCookie('session_token', {
       httpOnly: true,
       secure: true,
-      sameSite: 'strict',
+      sameSite: 'lax',
       path: '/',
     });
     return { success: true };
