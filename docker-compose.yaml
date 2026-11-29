@@ -53,6 +53,8 @@ services:
     container_name: node_backend_base_${COMPOSE_PROJECT_NAME}
     extends:
       service: node_base
+    env_file:
+      - ./.env
     volumes:
       - ./BE:/BE
     working_dir: /BE
