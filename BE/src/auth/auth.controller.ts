@@ -29,7 +29,7 @@ export class AuthController {
     res.cookie('session_token', session.sessionToken, {
       httpOnly: true,
       secure: true,
-      sameSite: 'lax',
+      sameSite: 'none',
       expires: session.expirationDate,
       path: '/',
     });
@@ -53,7 +53,7 @@ export class AuthController {
     res.clearCookie('session_token', {
       httpOnly: true,
       secure: true,
-      sameSite: 'lax',
+      sameSite: 'none',
       path: '/',
     });
     return { success: true };
@@ -71,7 +71,7 @@ export class AuthController {
     res.clearCookie('session_token', {
       httpOnly: true,
       secure: true,
-      sameSite: 'lax',
+      sameSite: 'none',
       path: '/',
     });
     return { success: true };
