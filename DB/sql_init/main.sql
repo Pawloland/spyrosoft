@@ -14,28 +14,30 @@ CREATE SCHEMA IF NOT EXISTS debugger;
 CREATE EXTENSION IF NOT EXISTS pldbgapi SCHEMA debugger;
 DO $$ BEGIN raise notice 'Enable PL/pgSQL Debugger API done.'; END $$;
 
+DO $$ BEGIN raise notice 'Enable btree_gist for reservation overlap exclusion.'; END $$;
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+DO $$ BEGIN raise notice 'Enable btree_gist done.'; END $$;
+
 
 DO $$ BEGIN raise notice 'Define all table structures.'; END $$;
-\ir tablename/table.sql
+\ir user/table.sql
+\ir charger/table.sql
+\ir reservation/table.sql
+\ir session/table.sql
+\ir generation/table.sql
 DO $$ BEGIN raise notice 'Define all table structures done.'; END $$;
 
 
 DO $$ BEGIN raise notice 'Insert initial global settings and utility functions.'; END $$;
--- \ir global_setting/data.sql
--- \ir _utils/functions.sql
--- \ir _utils/trigger_functions.sql
--- \ir global_setting/triggers.sql
--- \ir _utils/mutex.sql
+\ir session/functions.sql
 DO $$ BEGIN raise notice 'Insert initial global settings and utility functions done.'; END $$;
 
 
 DO $$ BEGIN raise notice 'Additional utility components.'; END $$;
--- \ir _utils/session_manage.sql
--- \ir _utils/views.sql
--- \ir _utils/scheduled_jobs.sql
+\ir session/cron.sql
 DO $$ BEGIN raise notice 'Additional utility components done.'; END $$;
 
 
 DO $$ BEGIN raise notice 'Insert initial data.'; END $$;
-\ir tablename/data.sql
+\ir charger/data.sql
 DO $$ BEGIN raise notice 'Insert initial data done.'; END $$;

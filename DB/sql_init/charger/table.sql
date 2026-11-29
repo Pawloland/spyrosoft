@@ -1,0 +1,8 @@
+CREATE TABLE charger (
+    id SERIAL PRIMARY KEY,
+    code VARCHAR(32) NOT NULL UNIQUE,
+    name VARCHAR(120) NOT NULL,
+    location VARCHAR(200) NOT NULL,
+    power_kw INTEGER NOT NULL CHECK (power_kw > 0),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

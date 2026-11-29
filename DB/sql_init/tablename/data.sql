@@ -1,1 +1,0 @@
-INSERT INTO tablename (name) VALUES ('Sample Name 1');
