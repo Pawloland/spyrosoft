@@ -37,14 +37,7 @@ export interface Reservation {
   createdAt: string;
 }
 
-const getApiBase = () => {
-  // Support multiple env var names for flexibility across hosting platforms
-  return (
-    import.meta.env.VITE_API_BASE_URL ||
-    process.env.VITE_API_BASE_URL ||
-    '/api'
-  );
-};
+const getApiBase = () => import.meta.env.VITE_API_BASE_URL || '/api';
 
 export async function fetchChargers(): Promise<Charger[]> {
   const res = await fetch(`${getApiBase()}/chargers`, { headers: { Accept: 'application/json' } });
