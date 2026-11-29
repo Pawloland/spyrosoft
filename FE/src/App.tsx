@@ -1,122 +1,177 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState, useEffect } from 'react';
+import type { Language } from './i18n.js';
+import { Header } from './components/Header.js';
+import { EnergyMixView } from './components/EnergyMixView.js';
+import { ReservationsView } from './components/ReservationsView.js';
+import { CalendarView } from './components/CalendarView.js';
+import { AuthModal } from './components/AuthModal.js';
+import { getCurrentUser, logoutUser, deleteAccount } from './api.js';
+import type { ChargingWindowResult, User } from './api.js';
+import { BrowserRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+import './App.css';
 
-function App() {
-  const [count, setCount] = useState(0)
+function MainApp() {
+  const [lang, setLang] = useState<Language>(() => {
+    const browserLang = navigator.language || navigator.languages?.[0] || 'en';
+    return browserLang.toLowerCase().startsWith('pl') ? 'pl' : 'en';
+  });
+
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  });
+
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Persisted Best Charging Window state across tab switches
+  const [duration, setDuration] = useState<number>(3);
+  const [bestWindow, setBestWindow] = useState<ChargingWindowResult | null>(null);
+
+  const [prefillStart, setPrefillStart] = useState<string | undefined>();
+  const [prefillEnd, setPrefillEnd] = useState<string | undefined>();
+  const [prefillDuration, setPrefillDuration] = useState<number | undefined>();
+
+  useEffect(() => {
+    if (darkMode) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+      document.documentElement.setAttribute('data-theme', 'light');
+    }
+  }, [darkMode]);
+
+  useEffect(() => {
+    getCurrentUser()
+      .then((user) => setCurrentUser(user))
+      .catch(() => setCurrentUser(null));
+  }, []);
+
+  const handleBookWindow = (startsAt: string, endsAt: string, dur: number) => {
+    setPrefillStart(startsAt);
+    setPrefillEnd(endsAt);
+    setPrefillDuration(dur);
+    navigate('/reservations');
+  };
+
+  const handleLogout = async () => {
+    await logoutUser();
+    setCurrentUser(null);
+    navigate('/');
+  };
+
+  const handleDeleteAccount = async () => {
+    if (window.confirm(lang === 'pl' ? 'Czy na pewno chcesz usunąć swoje konto?' : 'Are you sure you want to delete your account?')) {
+      try {
+        await deleteAccount();
+        setCurrentUser(null);
+        navigate('/');
+      } catch (err: any) {
+        alert(err.message || 'Failed to delete account');
+      }
+    }
+  };
+
+  const isLoginRoute = location.pathname === '/login';
+  const isRegisterRoute = location.pathname === '/register';
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className={`app-container ${darkMode ? 'dark' : 'light'}`}>
+      <Header
+        lang={lang}
+        setLang={setLang}
+        darkMode={darkMode}
+        setDarkMode={setDarkMode}
+        currentUser={currentUser}
+        onDeleteAccount={handleDeleteAccount}
+      />
 
-      <div className="ticks"></div>
+      <main className="main-content">
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <EnergyMixView
+                lang={lang}
+                onBookWindow={handleBookWindow}
+                duration={duration}
+                setDuration={setDuration}
+                bestWindow={bestWindow}
+                setBestWindow={setBestWindow}
+              />
+            }
+          />
+          <Route
+            path="/reservations"
+            element={
+              <ReservationsView
+                lang={lang}
+                prefillStart={prefillStart}
+                prefillEnd={prefillEnd}
+                prefillDuration={prefillDuration}
+                currentUser={currentUser}
+                onLoginPrompt={() => navigate('/login')}
+              />
+            }
+          />
+          <Route path="/calendar" element={<CalendarView lang={lang} />} />
+          <Route
+            path="/login"
+            element={
+              <EnergyMixView
+                lang={lang}
+                onBookWindow={handleBookWindow}
+                duration={duration}
+                setDuration={setDuration}
+                bestWindow={bestWindow}
+                setBestWindow={setBestWindow}
+              />
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <EnergyMixView
+                lang={lang}
+                onBookWindow={handleBookWindow}
+                duration={duration}
+                setDuration={setDuration}
+                bestWindow={bestWindow}
+                setBestWindow={setBestWindow}
+              />
+            }
+          />
+          <Route path="/logout" element={<LogoutHandler onLogout={handleLogout} />} />
+        </Routes>
+      </main>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      <AuthModal
+        lang={lang}
+        isOpen={isLoginRoute || isRegisterRoute}
+        onClose={() => navigate('/')}
+        onSuccess={(user) => setCurrentUser(user)}
+        initialMode={isRegisterRoute ? 'register' : 'login'}
+      />
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      <footer className="app-footer">
+        <p>EV Smart Charger & UK Energy Mix Dashboard - Spyrosoft Recruits Assessment</p>
+      </footer>
+    </div>
+  );
 }
 
-export default App
+function LogoutHandler({ onLogout }: { onLogout: () => void }) {
+  useEffect(() => {
+    onLogout();
+  }, [onLogout]);
+  return null;
+}
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <MainApp />
+    </BrowserRouter>
+  );
+}
+
+export default App;
