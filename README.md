@@ -4,7 +4,7 @@
 
 [Interaktywne demo - https://spyrosoft.onrender.com *](https://spyrosoft.onrender.com)
 
-<sub> *) Demo aplikacji może wymagać chwili na załadowanie, ponieważ serwer www jest uruchamiany na żądanie i zamykany po chwili nieaktywności</sub>
+<sub> *) Demo aplikacji może wymagać chwili na załadowanie, ponieważ serwer www jest uruchamiany na żądanie i zamykany po chwili nieaktywności. Funkcje korzystające z bazy danych mogą być wolne, gdyż używany jest darmowy serwer SQL Supabase, podłączony przez dzielony z innymi spooler. Nie są to ograniczenia wynikające z architektury aplikacji, lecz z użycia darmowych zasobów chmurowych.</sub>
 
 Aplikacja full-stack stworzona z myślą o kierowcach pojazdów elektrycznych. Umożliwia analizowanie krajowego miksu energetycznego Wielkiej Brytanii pod kątem intensywności emisji dwutlenku węgla, znajdowanie najczystszego przedziału czasowego do ładowania pojazdu oraz rezerwowanie i zarządzanie terminami ładowania.
 
