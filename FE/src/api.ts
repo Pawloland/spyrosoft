@@ -35,6 +35,7 @@ export interface Reservation {
   startsAt: string;
   endsAt: string;
   createdAt: string;
+  isOwnedByCurrentUser: boolean;
 }
 
 const getApiBase = () => import.meta.env.VITE_API_BASE_URL || '/api';

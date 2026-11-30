@@ -67,7 +67,7 @@ export class AuthController {
   ): Promise<{ success: boolean }> {
     const token = req.cookies?.['session_token'] || req.headers['x-session-token'];
     const validation = await this.authService.validateSession(token);
-    await this.authService.deleteAccount(validation.user.id, token);
+    await this.authService.deleteAccount(validation.user.id);
     res.clearCookie('session_token', {
       httpOnly: true,
       secure: true,

@@ -16,23 +16,32 @@ export interface ReservationResponse {
   startsAt: string;
   endsAt: string;
   createdAt: string;
+  isOwnedByCurrentUser: boolean;
 }
+
+type ReservationRow = Omit<ReservationResponse, 'isOwnedByCurrentUser'> & {
+  userId: number;
+};
 
 @Injectable()
 export class ReservationsService {
   constructor(private readonly db: DatabaseService) {}
 
-  async findAll(): Promise<ReservationResponse[]> {
+  async findAll(userId?: number): Promise<ReservationResponse[]> {
     try {
       const query = `
         SELECT r.id, r.charger_id as "chargerId", c.name as "chargerName", c.location as "chargerLocation",
-               r.starts_at as "startsAt", r.ends_at as "endsAt", r.created_at as "createdAt"
+               r.starts_at as "startsAt", r.ends_at as "endsAt", r.created_at as "createdAt",
+               r.user_id as "userId"
         FROM reservation r
         JOIN charger c ON r.charger_id = c.id
         ORDER BY r.starts_at ASC
       `;
-      const result = await this.db.query<ReservationResponse>(query);
-      return result.rows;
+      const result = await this.db.query<ReservationRow>(query);
+      return result.rows.map(({ userId: reservationUserId, ...reservation }) => ({
+        ...reservation,
+        isOwnedByCurrentUser: userId !== undefined && reservationUserId === userId,
+      }));
     } catch (error: any) {
       throw new ApiException(
         ErrorCode.INTERNAL_SERVER_ERROR,
@@ -96,6 +105,7 @@ export class ReservationsService {
         ...created,
         chargerName: charger.name,
         chargerLocation: charger.location,
+        isOwnedByCurrentUser: true,
       };
     } catch (error: any) {
       if (error.code === '23P01' || (error.message && error.message.includes('reservation_no_overlap'))) {

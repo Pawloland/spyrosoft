@@ -49,6 +49,7 @@ export const translations = {
     actions: 'Actions',
     cancel: 'Cancel',
     cancelling: 'Cancelling...',
+    notYourReservation: 'Not your reservation',
 
     // Calendar
     calendarTitle: 'Reservations Calendar View',
@@ -126,6 +127,7 @@ export const translations = {
     actions: 'Akcje',
     cancel: 'Anuluj',
     cancelling: 'Anulowanie...',
+    notYourReservation: 'Nie twoja rezerwacja',
 
     // Calendar
     calendarTitle: 'Kalendarz Rezerwacji',

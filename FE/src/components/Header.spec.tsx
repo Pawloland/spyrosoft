@@ -45,6 +45,7 @@ describe('Header Component', () => {
   });
 
   it('renders logged in user email and logout button', () => {
+    const onDeleteAccount = vi.fn();
     render(
       <BrowserRouter>
         <Header
@@ -53,12 +54,53 @@ describe('Header Component', () => {
           darkMode={false}
           setDarkMode={vi.fn()}
           currentUser={{ id: 1, email: 'user@example.com' }}
-          onDeleteAccount={vi.fn()}
+          onDeleteAccount={onDeleteAccount}
         />
       </BrowserRouter>,
     );
 
     expect(screen.getByText(/user@example.com/i)).toBeDefined();
     expect(screen.getByTitle('Log Out')).toBeDefined();
+    fireEvent.click(screen.getByTitle('Delete Account'));
+    expect(onDeleteAccount).toHaveBeenCalledOnce();
+  });
+
+  it('navigates guests to login and toggles the theme in either direction', () => {
+    const setDarkMode = vi.fn();
+    render(
+      <BrowserRouter>
+        <Header
+          lang="en"
+          setLang={vi.fn()}
+          darkMode
+          setDarkMode={setDarkMode}
+          currentUser={null}
+          onDeleteAccount={vi.fn()}
+        />
+      </BrowserRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Log In \/ Register/i }));
+    fireEvent.click(screen.getByTitle('Toggle Theme'));
+    expect(setDarkMode).toHaveBeenCalledWith(false);
+  });
+
+  it('toggles light mode to dark mode', () => {
+    const setDarkMode = vi.fn();
+    render(
+      <BrowserRouter>
+        <Header
+          lang="en"
+          setLang={vi.fn()}
+          darkMode={false}
+          setDarkMode={setDarkMode}
+          currentUser={null}
+          onDeleteAccount={vi.fn()}
+        />
+      </BrowserRouter>,
+    );
+
+    fireEvent.click(screen.getByTitle('Toggle Theme'));
+    expect(setDarkMode).toHaveBeenCalledWith(true);
   });
 });

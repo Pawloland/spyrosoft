@@ -28,6 +28,57 @@ describe('EnergyService', () => {
     expect(service).toBeDefined();
   });
 
+  it('fetches generation data and returns an empty list when the response has no data', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue({}),
+    }));
+
+    await expect(service.fetchGenerationRange('from', 'to')).resolves.toEqual([]);
+  });
+
+  it('maps external API status and network errors to API exceptions', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 503 })
+      .mockRejectedValueOnce(new Error('offline')));
+
+    await expect(service.fetchGenerationRange('from', 'to')).rejects.toMatchObject({
+      errorCode: 'EXTERNAL_API_ERROR',
+    });
+    await expect(service.fetchGenerationRange('from', 'to')).rejects.toMatchObject({
+      errorCode: 'EXTERNAL_API_ERROR',
+    });
+  });
+
+  it('syncs generation slots and records each fuel mix and actual status', async () => {
+    const pastTo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const futureFrom = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    const futureTo = new Date(Date.now() + 90 * 60 * 1000).toISOString();
+    vi.spyOn(service, 'fetchGenerationRange').mockResolvedValue([
+      {
+        from: new Date(Date.now() - 90 * 60 * 1000).toISOString(),
+        to: pastTo,
+        generationmix: [{ fuel: 'wind', perc: 40 }, { fuel: 'gas', perc: 60 }],
+      },
+      {
+        from: futureFrom,
+        to: futureTo,
+        generationmix: [{ fuel: 'solar', perc: 25 }, { fuel: 'hydro', perc: 15 }],
+      },
+    ]);
+
+    await service.syncCurrentAndFutureData();
+
+    expect(mockDb.query).toHaveBeenCalledTimes(4);
+    expect(mockDb.query.mock.calls[0][1]).toEqual([
+      expect.any(String), pastTo, 0, 0, 0, 60, 0, 0, 0, 0, 40, 40, true,
+    ]);
+    expect(mockDb.query.mock.calls[1][1][3]).toContain('"wind"');
+    expect(mockDb.query.mock.calls[2][1]).toEqual([
+      expect.any(String), futureTo, 0, 0, 0, 0, 0, 0, 15, 25, 0, 40, false,
+    ]);
+  });
+
   it('should validate charging duration hours between 1 and 6', async () => {
     await expect(service.getBestChargingWindow(0)).rejects.toThrow();
     await expect(service.getBestChargingWindow(7)).rejects.toThrow();
@@ -112,5 +163,46 @@ describe('EnergyService', () => {
     const tomorrowMix = mix.find((d) => d.date === tomorrowStr);
     expect(tomorrowMix).toBeDefined();
     expect(tomorrowMix?.totalCleanShare).toBe(75);
+  });
+
+  it('returns zeroed summaries for days without generation slots', async () => {
+    vi.spyOn(service, 'syncCurrentAndFutureData').mockResolvedValue();
+    mockDb.query.mockResolvedValueOnce({ rows: [] });
+
+    const summaries = await service.getThreeDaysMix();
+
+    expect(summaries).toHaveLength(3);
+    expect(summaries.every(({ slotCount, totalCleanShare, fuelAverages }) =>
+      slotCount === 0 && totalCleanShare === 0 && Object.keys(fuelAverages).length === 0,
+    )).toBe(true);
+  });
+
+  it('rejects best-window requests when there are not enough future slots', async () => {
+    vi.spyOn(service, 'syncCurrentAndFutureData').mockResolvedValue();
+    mockDb.query.mockResolvedValueOnce({ rows: [] });
+
+    await expect(service.getBestChargingWindow(1)).rejects.toMatchObject({
+      errorCode: 'EXTERNAL_API_ERROR',
+    });
+  });
+
+  it('continues best-window selection when the upstream sync fails', async () => {
+    vi.spyOn(service, 'syncCurrentAndFutureData').mockRejectedValue(new Error('upstream unavailable'));
+    const from = new Date(Date.now() + 60 * 60 * 1000);
+    const slots = Array.from({ length: 2 }, (_, index) => ({
+      from_time: new Date(from.getTime() + index * 30 * 60 * 1000),
+      to_time: new Date(from.getTime() + (index + 1) * 30 * 60 * 1000),
+      clean_perc: 55,
+    }));
+    mockDb.query.mockResolvedValueOnce({ rows: slots });
+
+    await expect(service.getBestChargingWindow(1)).resolves.toMatchObject({
+      averageCleanShare: 55,
+      slotsCount: 2,
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 });

@@ -29,6 +29,35 @@ describe('ReservationsService', () => {
     expect(service).toBeDefined();
   });
 
+  it('marks reservations as owned only when the current user matches', async () => {
+    const rows = [
+      { id: 1, chargerId: 2, chargerName: 'CP-02', chargerLocation: 'London', startsAt: '2026-12-01T10:00:00Z', endsAt: '2026-12-01T11:00:00Z', createdAt: '2026-11-30T10:00:00Z', userId: 7 },
+      { id: 2, chargerId: 3, chargerName: 'CP-03', chargerLocation: 'Leeds', startsAt: '2026-12-01T12:00:00Z', endsAt: '2026-12-01T13:00:00Z', createdAt: '2026-11-30T10:00:00Z', userId: 8 },
+    ];
+    mockDb.query.mockResolvedValue({ rows });
+
+    const loggedInReservations = await service.findAll(7);
+    expect(loggedInReservations.map(({ isOwnedByCurrentUser }) => isOwnedByCurrentUser)).toEqual([true, false]);
+
+    const anonymousReservations = await service.findAll();
+    expect(anonymousReservations.map(({ isOwnedByCurrentUser }) => isOwnedByCurrentUser)).toEqual([false, false]);
+    expect(anonymousReservations[0]).not.toHaveProperty('userId');
+  });
+
+  it('wraps reservation listing database failures', async () => {
+    mockDb.query.mockRejectedValue(new Error('database unavailable'));
+
+    await expect(service.findAll(1)).rejects.toMatchObject({
+      errorCode: ErrorCode.INTERNAL_SERVER_ERROR,
+    });
+  });
+
+  it('rejects malformed reservation dates', async () => {
+    await expect(
+      service.create({ chargerId: 1, startsAt: 'not-a-date', endsAt: 'also-not-a-date' }, 1),
+    ).rejects.toMatchObject({ errorCode: ErrorCode.INVALID_DATE_FORMAT });
+  });
+
   it('should reject reservations starting in the past', async () => {
     const pastStart = new Date(Date.now() - 3600 * 1000).toISOString();
     const futureEnd = new Date(Date.now() + 3600 * 1000).toISOString();
@@ -115,6 +144,34 @@ describe('ReservationsService', () => {
     ).rejects.toMatchObject({ errorCode: ErrorCode.CHARGER_ALREADY_RESERVED });
   });
 
+  it('creates a reservation with the current user ownership flag', async () => {
+    const startsAt = new Date(Date.now() + 3600 * 1000).toISOString();
+    const endsAt = new Date(Date.now() + 2 * 3600 * 1000).toISOString();
+    mockDb.query
+      .mockResolvedValueOnce({ rows: [{ id: 1, name: 'CP-01', location: 'London' }] })
+      .mockResolvedValueOnce({
+        rows: [{ id: 10, chargerId: 1, startsAt, endsAt, createdAt: new Date().toISOString() }],
+      });
+
+    await expect(service.create({ chargerId: 1, startsAt, endsAt }, 4)).resolves.toMatchObject({
+      chargerName: 'CP-01',
+      chargerLocation: 'London',
+      isOwnedByCurrentUser: true,
+    });
+  });
+
+  it('wraps reservation insert failures that are not overlap conflicts', async () => {
+    const startsAt = new Date(Date.now() + 3600 * 1000).toISOString();
+    const endsAt = new Date(Date.now() + 2 * 3600 * 1000).toISOString();
+    mockDb.query
+      .mockResolvedValueOnce({ rows: [{ id: 1, name: 'CP-01', location: 'London' }] })
+      .mockRejectedValueOnce(new Error('insert failed'));
+
+    await expect(service.create({ chargerId: 1, startsAt, endsAt }, 4)).rejects.toMatchObject({
+      errorCode: ErrorCode.INTERNAL_SERVER_ERROR,
+    });
+  });
+
   it('should prevent deleting a reservation owned by another user', async () => {
     mockDb.query.mockResolvedValueOnce({
       rows: [
@@ -129,6 +186,34 @@ describe('ReservationsService', () => {
     // User 1 tries to delete
     await expect(service.remove(10, 1)).rejects.toMatchObject({
       errorCode: ErrorCode.FORBIDDEN,
+    });
+  });
+
+  it('rejects deleting a missing reservation and a reservation that has started', async () => {
+    mockDb.query.mockResolvedValueOnce({ rows: [] });
+    await expect(service.remove(99, 1)).rejects.toMatchObject({
+      errorCode: ErrorCode.RESERVATION_NOT_FOUND,
+    });
+
+    mockDb.query.mockResolvedValueOnce({
+      rows: [{ id: 10, user_id: 1, starts_at: new Date(Date.now() - 1000).toISOString() }],
+    });
+    await expect(service.remove(10, 1)).rejects.toMatchObject({
+      errorCode: ErrorCode.CANNOT_CANCEL_PAST_RESERVATION,
+    });
+  });
+
+  it('deletes an owned future reservation and wraps database failures', async () => {
+    mockDb.query
+      .mockResolvedValueOnce({
+        rows: [{ id: 10, user_id: 1, starts_at: new Date(Date.now() + 3600 * 1000).toISOString() }],
+      })
+      .mockResolvedValueOnce({ rows: [] });
+    await expect(service.remove(10, 1)).resolves.toEqual({ success: true });
+
+    mockDb.query.mockRejectedValueOnce(new Error('database unavailable'));
+    await expect(service.remove(10, 1)).rejects.toMatchObject({
+      errorCode: ErrorCode.INTERNAL_SERVER_ERROR,
     });
   });
 });

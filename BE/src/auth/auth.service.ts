@@ -155,9 +155,12 @@ export class AuthService {
     return res.rows[0]?.deleted || false;
   }
 
-  async deleteAccount(userId: number, sessionToken: string): Promise<boolean> {
-    await this.logout(sessionToken);
-    const res = await this.db.query('DELETE FROM app_user WHERE id = $1', [userId]);
-    return (res.rowCount ?? 0) > 0;
+  async deleteAccount(userId: number): Promise<boolean> {
+    return this.db.transaction(async (transaction) => {
+      await transaction.query('DELETE FROM user_session WHERE user_id = $1', [userId]);
+      await transaction.query('DELETE FROM reservation WHERE user_id = $1', [userId]);
+      const result = await transaction.query('DELETE FROM app_user WHERE id = $1', [userId]);
+      return (result.rowCount ?? 0) > 0;
+    });
   }
 }

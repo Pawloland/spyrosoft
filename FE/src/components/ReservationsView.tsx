@@ -262,14 +262,18 @@ export const ReservationsView: React.FC<ReservationsViewProps> = ({
                         <small>({formatUtcToLocal(res.startsAt)} {'->'} {formatUtcToLocal(res.endsAt)})</small>
                       </td>
                       <td>
-                        <button
-                          className="btn-danger-sm"
-                          onClick={() => handleCancel(res.id)}
-                          disabled={cancellingId === res.id || isPast}
-                          title={isPast ? 'Cannot cancel past reservations' : 'Cancel reservation'}
-                        >
-                          <Trash2 size={14} /> {cancellingId === res.id ? t.cancelling : t.cancel}
-                        </button>
+                        {currentUser && res.isOwnedByCurrentUser ? (
+                          <button
+                            className="btn-danger-sm"
+                            onClick={() => handleCancel(res.id)}
+                            disabled={cancellingId === res.id || isPast}
+                            title={isPast ? 'Cannot cancel past reservations' : 'Cancel reservation'}
+                          >
+                            <Trash2 size={14} /> {cancellingId === res.id ? t.cancelling : t.cancel}
+                          </button>
+                        ) : (
+                          <span className="text-muted">{t.notYourReservation}</span>
+                        )}
                       </td>
                     </tr>
                   );
