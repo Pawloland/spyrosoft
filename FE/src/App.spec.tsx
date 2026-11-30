@@ -60,6 +60,7 @@ describe('App routing', () => {
       name: `404 - ${translations.en.notFoundTitle}`,
     })).toBeTruthy();
     expect(screen.getByText(translations.en.notFoundMessage)).toBeTruthy();
+    expect(screen.getByText(translations.en.footer)).toBeTruthy();
     expect(screen.getByRole('link', { name: translations.en.backHome }).getAttribute('href')).toBe('/');
 
     fireEvent.click(screen.getByTitle('Switch Language'));
@@ -67,6 +68,7 @@ describe('App routing', () => {
       name: `404 - ${translations.pl.notFoundTitle}`,
     })).toBeTruthy();
     expect(screen.getByText(translations.pl.notFoundMessage)).toBeTruthy();
+    expect(screen.getByText(translations.pl.footer)).toBeTruthy();
   });
 
   it('navigates through known tabs and routes booked windows to reservations', async () => {

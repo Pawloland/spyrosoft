@@ -166,7 +166,7 @@ function MainApp() {
       />
 
       <footer className="app-footer">
-        <p>EV Smart Charger & UK Energy Mix Dashboard - Spyrosoft Recruits Assessment</p>
+        <p>{translations[lang].footer}</p>
       </footer>
     </div>
   );
