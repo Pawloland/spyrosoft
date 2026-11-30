@@ -9,6 +9,9 @@ export const translations = {
     themeDark: 'Dark Mode',
     langEn: 'English',
     langPl: 'Polski',
+    notFoundTitle: 'Page not found',
+    notFoundMessage: 'The page you are looking for does not exist.',
+    backHome: 'Back to home',
 
     // Energy Mix
     energyMixTitle: 'UK Energy Mix (3-Day Forecast)',
@@ -87,6 +90,9 @@ export const translations = {
     themeDark: 'Tryb Ciemny',
     langEn: 'English',
     langPl: 'Polski',
+    notFoundTitle: 'Nie znaleziono strony',
+    notFoundMessage: 'Strona, której szukasz, nie istnieje.',
+    backHome: 'Wróć na stronę główną',
 
     // Energy Mix
     energyMixTitle: 'Miks Energetyczny UK (Prognoza 3-dniowa)',

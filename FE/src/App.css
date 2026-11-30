@@ -219,6 +219,14 @@ body {
   margin-bottom: 2rem;
 }
 
+.not-found-page {
+  text-align: center;
+}
+
+.not-found-page .btn-primary {
+  text-decoration: none;
+}
+
 .section-header h2 {
   margin: 0 0 0.5rem 0;
   font-size: 1.25rem;

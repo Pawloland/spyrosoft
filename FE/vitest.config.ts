@@ -7,6 +7,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     coverage: {
+      exclude: ['**/*.css'],
       thresholds: {
         statements: 80,
         branches: 80,

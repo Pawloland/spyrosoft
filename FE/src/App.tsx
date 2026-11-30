@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { translations } from './i18n.js';
 import type { Language } from './i18n.js';
 import { Header } from './components/Header.js';
 import { EnergyMixView } from './components/EnergyMixView.js';
@@ -7,7 +8,7 @@ import { CalendarView } from './components/CalendarView.js';
 import { AuthModal } from './components/AuthModal.js';
 import { getCurrentUser, logoutUser, deleteAccount } from './api.js';
 import type { ChargingWindowResult, User } from './api.js';
-import { BrowserRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
 import './App.css';
 
 function MainApp() {
@@ -141,6 +142,18 @@ function MainApp() {
             }
           />
           <Route path="/logout" element={<LogoutHandler onLogout={handleLogout} />} />
+          <Route
+            path="*"
+            element={
+              <section className="section-card not-found-page">
+                <h2>404 - {translations[lang].notFoundTitle}</h2>
+                <p>{translations[lang].notFoundMessage}</p>
+                <Link className="btn-primary" to="/">
+                  {translations[lang].backHome}
+                </Link>
+              </section>
+            }
+          />
         </Routes>
       </main>
 
